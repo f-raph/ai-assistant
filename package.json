@@ -1,12 +1,13 @@
 {
-  "name": "cs_app",
+  "name": "aidai",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
     "@emotion/react": "^11.13.5",

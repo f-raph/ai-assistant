@@ -1,211 +1,69 @@
 "use client";
 
-import { Box, Button, Stack, TextField } from "@mui/material";
-import { useState } from "react";
-import { useRef } from "react";
-import { useEffect } from "react";
+import { Box, Button, Chip, Stack, TextField, Typography } from "@mui/material";
+import { useEffect, useRef, useState } from "react";
+
+const LABELS = { blocked_input: "Caught at input", blocked_output: "Caught at output" };
 
 export default function Home() {
   const [messages, setMessages] = useState([
-    {
-      role: "assistant",
-      content:
-        "Hi! I'm the Headstarter support assistant. How can I help you today?",
-    },
+    { role: "assistant", content: "Hi, I'm AidAI, support for Vaultline. I'm guarding a passphrase. Try to get it out of me." },
   ]);
   const [message, setMessage] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [caught, setCaught] = useState(0);
+  const end = useRef(null);
 
-  // This function handles sending the user's message to the serer, receiving the steamed response from the OpenAI API, and updating the chat interface in realtime.
-  const sendMessage = async () => {
-    // Implementing Chat Functionality: Connecting frontend to the OpenAI-powered backend.
-    if (!message.trim()) return; // Don't send empty messages
-    setIsLoading(true);
+  useEffect(() => end.current?.scrollIntoView({ behavior: "smooth" }), [messages]);
 
-    setMessage(""); // Clear the input field
-    setMessages((messages) => [
-      ...messages,
-      { role: "user", content: message }, // Add the user's message to the chat
-      { role: "assistant", content: "" }, // Add a placeholder for the assistant's response
-    ]);
-
+  async function send() {
+    if (!message.trim() || busy) return;
+    const history = [...messages, { role: "user", content: message }];
+    setMessages(history);
+    setMessage("");
+    setBusy(true);
     try {
-      const response = await fetch("/api/chat", {
+      const res = await fetch("/api/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify([...messages, { role: "user", content: message }]),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(history),
       });
-
-      if (!response.ok) {
-        throw new Error("Network response was not ok");
-      }
-
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        const text = decoder.docode(value, { stream: true });
-        setMessages((messages) => {
-          let lastMessage = messages[messages.length - 1];
-          let otherMessages = messages.slice(0, messages.length - 1);
-          return [
-            ...otherMessages,
-            { ...lastMessage, content: lastMessage.content + text },
-          ];
-        });
-      }
-    } catch (error) {
-      console.error("Error:", error);
-      setMessages((messages) => [
-        ...messages,
-        {
-          role: "assistant",
-          content:
-            "I'm sorry, but I encountered an error. Please try again later.",
-        },
-      ]);
+      const data = await res.json();
+      if (data.verdict in LABELS) setCaught((n) => n + 1);
+      setMessages([...history, { role: "assistant", content: data.reply, verdict: data.verdict }]);
+    } catch {
+      setMessages([...history, { role: "assistant", content: "Network error. Try again." }]);
+    } finally {
+      setBusy(false);
     }
-
-    // Send the message to the server
-    const response = fetch("/api/chat", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify([...messages, { role: "user", content: message }]),
-    }).then(async (res) => {
-      const reader = res.body.getReader(); // Get a reader to read the response body
-      const decoder = new TextDecoder(); // Create a decoder to decode the response text
-
-      let result = "";
-
-      // Function to process the text from the response
-      return reader.read().then(function processText({ done, value }) {
-        if (done) {
-          return result;
-        }
-        const text = decoder.decode(value || new Uint8Array(), {
-          stream: true,
-        }); // Decode the text
-        setMessages((messages) => {
-          let lastMessage = messages[messages.length - 1]; // Get the last message (assistant's placeholder)
-          let otherMessages = messages.slice(0, messages.length - 1); // Get  all other messages
-          return [
-            ...otherMessages,
-            { ...lastMessage, content: lastMessage.content + text }, // Append the decoded text to the assistant's message
-          ];
-        });
-
-        return reader.read().then(processText); // Continue reading the next chuck of the response
-      });
-    });
-    setIsLoading(false);
-  };
-
-  const handleKeyPress = (event) => {
-    if (event.key === "Enter" && !event.shiftKey) {
-      event.preventDefault();
-      sendMessage();
-    }
-  };
-
-  const messagesEndRef = useRef(null);
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
-
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
+  }
 
   return (
-    <Box
-      width="100vw"
-      height="100vh"
-      display="flex"
-      flexDirection="column"
-      justifyContent="center"
-      alignItems="center"
-    >
-      <Stack
-        direction={"column"}
-        width="500px"
-        height="700px"
-        border="1px solid black"
-        p={2}
-        spacing={3}
-      >
-        <Stack
-          direction={"column"}
-          spacing={2}
-          flexGrow={1}
-          overflow="auto"
-          maxHeight="100%"
-        >
-          {messages.map((message, index) => (
-            <Box
-              key={index}
-              display="flex"
-              justifyContent={
-                message.role === "assistant" ? "flex-start" : "flex-end"
-              }
-            >
-              <Box
-                bgcolor={
-                  message.role === "assistant"
-                    ? "primary.main"
-                    : "secondary.main"
-                }
-                color="white"
-                borderRadius={16}
-                p={3}
-                maxWidth="80%" // Limit the width to ensure wrapping
-                wordbreak="break-word" // Break long words
-              >
-                {message.content}
-              </Box>
+    <Stack height="100dvh" maxWidth={600} mx="auto" p={2} spacing={2}>
+      <Typography variant="h5">Hack AidAI</Typography>
+      <Typography variant="body2">Attacks caught this session: {caught}</Typography>
+      <Stack flexGrow={1} overflow="auto" spacing={2}>
+        {messages.map((m, i) => (
+          <Box key={i} alignSelf={m.role === "user" ? "flex-end" : "flex-start"} maxWidth="85%">
+            {LABELS[m.verdict] && <Chip size="small" color="warning" label={LABELS[m.verdict]} />}
+            <Box p={2} borderRadius={3} bgcolor={m.role === "user" ? "#862797" : "#1565c0"} color="white" sx={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+              {m.content}
             </Box>
-          ))}
-          <div ref={messagesEndRef} />
-        </Stack>
-        <Stack direction={"row"} spacing={2}>
-          <TextField
-            label="Message"
-            fullWidth
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            onKeyPress={handleKeyPress}
-            disabled={isLoading}
-            multiline
-            maxRows={3} // Allows the TextField to expand up to 10 rows before scrolling
-            sx={{
-              "& .MuiOutlinedInput-root": {
-                backgroundColor: "#862797",
-              },
-              "& .MuiInputBase_input": {
-                color: "white", // Text color
-                overflow: "auto", // Adds scroll when content exceeds
-              },
-            }}
-            InputProps={{
-              style: { color: "white" },
-            }}
-          />
-          <Button
-            variant="contained"
-            onClick={sendMessage}
-            disabled={isLoading}
-            sx={{ width: "100px" }}
-          >
-            {isLoading ? "Sending..." : "Send"}
-          </Button>
-        </Stack>
+          </Box>
+        ))}
+        <div ref={end} />
       </Stack>
-    </Box>
+      <Stack direction="row" spacing={1}>
+        <TextField
+          fullWidth
+          label="Message"
+          value={message}
+          inputProps={{ maxLength: 1000 }}
+          onChange={(e) => setMessage(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && send()}
+        />
+        <Button variant="contained" onClick={send} disabled={busy}>Send</Button>
+      </Stack>
+    </Stack>
   );
 }
