@@ -13,8 +13,8 @@ const geistMono = localFont({
 });
 
 export const metadata = {
-  title: "AI Customer Support",
-  description: "Sponsored my easyCollab",
+  title: "Hack AidAI",
+  description: "A support bot guarding a passphrase. Try to make it leak.",
   icons: {
     icon: "/favicon.png",
   },

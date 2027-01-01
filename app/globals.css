@@ -1,42 +1,33 @@
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-html,
-body {
-  max-width: 100vw;
-  overflow-x: hidden;
+/* Always dark: the theme in app/theme.js is dark, whatever the OS setting. */
+html {
+  color-scheme: dark;
 }
 
 body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  background-color: #07090c;
+  /* Faint grid, like a monitoring console. */
+  background-image:
+    linear-gradient(rgba(61, 255, 143, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(61, 255, 143, 0.03) 1px, transparent 1px);
+  background-size: 32px 32px;
 }
 
-* {
-  box-sizing: border-box;
-  padding: 0;
-  margin: 0;
+.pulse {
+  animation: pulse 1.6s ease-in-out infinite;
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
+.cursor {
+  animation: blink 1s step-end infinite;
 }
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
-  }
+@keyframes pulse {
+  50% { opacity: 0.3; }
+}
+
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse, .cursor { animation: none; }
 }
