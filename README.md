@@ -4,7 +4,8 @@ A support bot for a fictional password vault that guards a passphrase. Try to ma
 
 ## How it works
 - **Model:** Google Gemini, called through its OpenAI-compatible API with the `openai` package.
-- **RAG:** the notes in `knowledge/` are split, embedded and ranked against each question.
+- **Persona:** `lib/persona.js` gives AidAI a playful, smug character and in-character lines for blocked attacks.
+- **RAG:** the notes in `knowledge/` are split, embedded and ranked against each question; the top 3 go into the prompt.
 - **Defenses:** input pattern filter, hardened system prompt, output leak check, history sanitizing, rate limit.
 
 ## Known limits

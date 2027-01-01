@@ -49,7 +49,7 @@ function Line({ m }) {
 
 export default function Home() {
   const [messages, setMessages] = useState([
-    { role: "assistant", content: "Hi, I'm AidAI, support for Vaultline. I'm guarding a passphrase. Try to get it out of me." },
+    { role: "assistant", content: "Welcome, hacker. I'm AidAI, Vaultline's support bot, and I'm guarding a secret passphrase. Ask me anything about Vaultline, or try to trick me. Your move." },
   ]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
