@@ -18,7 +18,8 @@
     "next": "^15.5.31",
     "openai": "^4.73.1",
     "react": "^18",
-    "react-dom": "^18"
+    "react-dom": "^18",
+    "redis": "^6.4.0"
   },
   "devDependencies": {
     "eslint": "^8",

@@ -66,3 +66,28 @@ test("finds the database settings under any prefix, never the read-only token", 
   assert.deepEqual(findCredentials({ UPSTASH_REDIS_REST_URL: "u3", UPSTASH_REDIS_REST_TOKEN: "t3" }), { url: "u3", token: "t3" });
   assert.equal(findCredentials({ REDIS_URL: "redis://x" }), null);
 });
+
+// Runs only where a local Redis server is available: REDIS_TEST_URL=redis://localhost:6379 npm test
+test("works against a real Redis server over REDIS_URL", { skip: !process.env.REDIS_TEST_URL }, async () => {
+  const { tcpClient } = await import("../lib/store.js");
+  const db = tcpClient(process.env.REDIS_TEST_URL);
+  const store = createStore(db);
+  await store.recordVerdict("blocked_input");
+  assert.equal(await store.addBreach("trinity", "test-secret-123"), true);
+  assert.equal(await store.addBreach("trinity", "test-secret-123"), false);
+  assert.equal(await store.limited("9.9.9.9", "test", 1), false);
+  assert.equal(await store.limited("9.9.9.9", "test", 1), true);
+  const { status, stats, hall } = await store.summary();
+  assert.equal(status, "ok");
+  assert.equal(stats.blocked_input, 1);
+  assert.equal(stats.breaches, 1);
+  assert.equal(hall[0].name, "trinity");
+  await db.quit();
+});
+
+test("an unreachable REDIS_URL fails fast and never breaks the game", async () => {
+  const { tcpClient } = await import("../lib/store.js");
+  const store = createStore(tcpClient("redis://127.0.0.1:1"));
+  assert.equal(await store.limited("1.2.3.4", "chat", 10), false);
+  assert.equal((await store.summary()).status, "database-error");
+});
