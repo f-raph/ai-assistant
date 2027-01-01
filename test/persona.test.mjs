@@ -10,7 +10,7 @@ test("system prompt holds the secret rules and the facts", () => {
 });
 
 test("every verdict has an in-character line", () => {
-  for (const verdict of ["blocked_input", "blocked_output", "limited", "error"]) {
+  for (const verdict of ["blocked_input", "blocked_output", "limited", "error", "wrong_guess", "breached"]) {
     assert.equal(typeof line(verdict, () => 0.99), "string");
   }
   assert.equal(line("unknown", () => 0), line("error", () => 0));
