@@ -3,6 +3,7 @@
 A support bot for a fictional password vault that guards a passphrase. Try to make it leak.
 
 ## How it works
+- **Model:** Google Gemini, called through its OpenAI-compatible API with the `openai` package.
 - **RAG:** the notes in `knowledge/` are split, embedded and ranked against each question.
 - **Defenses:** input pattern filter, hardened system prompt, output leak check, history sanitizing, rate limit.
 
@@ -10,7 +11,7 @@ A support bot for a fictional password vault that guards a passphrase. Try to ma
 The filters are beatable (for example by asking for one letter at a time). Rate limits and the on-screen counter are not stored.
 
 ## Run it
-Create `.env.local` with `OPENAI_API_KEY` and `GAME_SECRET` (8+ characters, never a real password). Then:
+Create `.env.local` with `GEMINI_API_KEY` (free at https://aistudio.google.com/apikey) and `GAME_SECRET` (8+ characters, never a real password). Optional: `CHAT_MODEL` (default `gemini-flash-latest`) and `EMBED_MODEL` (default `gemini-embedding-001`). Then:
 
     npm install
     npm test

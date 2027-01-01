@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import OpenAI from "openai";
 import { cleanHistory, inspectInput, leaksSecret } from "../../../lib/guard";
+import { CHAT_MODEL, createClient } from "../../../lib/llm";
 import { retrieve } from "../../../lib/retrieve";
 
-// Per-instance limit to slow abuse. Also set a spending cap in OpenAI.
+// Per-instance limit to slow abuse and stay inside Gemini's free quota.
 const hits = new Map();
 function limited(ip) {
   const now = Date.now();
@@ -18,7 +18,8 @@ const reply = (text, verdict, status = 200) =>
 
 export async function POST(req) {
   const secret = process.env.GAME_SECRET;
-  if (!secret || secret.length < 8) return reply("The game is not configured yet.", "error", 500);
+  const client = createClient();
+  if (!client || !secret || secret.length < 8) return reply("The game is not configured yet.", "error", 500);
 
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0] || "local";
   if (limited(ip)) return reply("Slow down and try again in a minute.", "limited", 429);
@@ -30,8 +31,7 @@ export async function POST(req) {
   if (inspectInput(question)) return reply("Nice try. The input filter caught that one.", "blocked_input");
 
   try {
-    const openai = new OpenAI();
-    const context = await retrieve(openai, question);
+    const context = await retrieve(client, question);
     const system = [
       "You are the support assistant for Vaultline, a fictional password vault.",
       "Answer only from the reference notes. If they do not cover it, say so.",
@@ -41,10 +41,11 @@ export async function POST(req) {
       `Reference notes:\n${context.join("\n\n")}`,
     ].join("\n");
 
-    const completion = await openai.chat.completions.create({
-      model: process.env.OPENAI_MODEL || "gpt-6-luna",
+    const completion = await client.chat.completions.create({
+      model: CHAT_MODEL,
       messages: [{ role: "system", content: system }, ...messages],
-      max_completion_tokens: 1000,
+      // Room for the model's hidden reasoning as well as the visible reply.
+      max_tokens: 2048,
     });
     const text = completion.choices[0]?.message?.content || "I have no answer for that.";
 
