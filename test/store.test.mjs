@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createStore } from "../lib/store.js";
+import { createStore, findCredentials } from "../lib/store.js";
 
 // A tiny in-memory stand-in for the Upstash client, with only the commands the store uses.
 function fakeRedis() {
@@ -49,7 +49,7 @@ test("without a database the game still works and reports stats as off", async (
   const store = createStore(null);
   await store.recordVerdict("answered");
   assert.equal(await store.addBreach("neo", "x"), false);
-  assert.deepEqual(await store.summary(), { enabled: false, stats: null, hall: [] });
+  assert.deepEqual(await store.summary(), { enabled: false, status: "no-database", stats: null, hall: [] });
 });
 
 test("a broken database never breaks the game", async () => {
@@ -57,5 +57,12 @@ test("a broken database never breaks the game", async () => {
   const store = createStore(broken);
   await store.recordVerdict("answered");
   assert.equal(await store.limited("1.2.3.4", "chat", 10), false);
-  assert.equal((await store.summary()).enabled, false);
+  assert.equal((await store.summary()).status, "database-error");
+});
+
+test("finds the database settings under any prefix, never the read-only token", () => {
+  assert.deepEqual(findCredentials({ KV_REST_API_URL: "u", KV_REST_API_TOKEN: "t", KV_REST_API_READ_ONLY_TOKEN: "ro" }), { url: "u", token: "t" });
+  assert.deepEqual(findCredentials({ STORAGE_KV_REST_API_URL: "u2", STORAGE_KV_REST_API_TOKEN: "t2" }), { url: "u2", token: "t2" });
+  assert.deepEqual(findCredentials({ UPSTASH_REDIS_REST_URL: "u3", UPSTASH_REDIS_REST_TOKEN: "t3" }), { url: "u3", token: "t3" });
+  assert.equal(findCredentials({ REDIS_URL: "redis://x" }), null);
 });
