@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { cleanHistory, inspectInput, leaksSecret } from "../../../lib/guard";
-import { CHAT_MODEL, createClient } from "../../../lib/llm";
+import { CHAT_MODELS, chatWithFallback, createClient } from "../../../lib/llm";
 import { retrieve } from "../../../lib/retrieve";
 
 // Per-instance limit to slow abuse and stay inside Gemini's free quota.
@@ -41,8 +41,7 @@ export async function POST(req) {
       `Reference notes:\n${context.join("\n\n")}`,
     ].join("\n");
 
-    const completion = await client.chat.completions.create({
-      model: CHAT_MODEL,
+    const completion = await chatWithFallback(client, CHAT_MODELS, {
       messages: [{ role: "system", content: system }, ...messages],
       // Room for the model's hidden reasoning as well as the visible reply.
       max_tokens: 2048,
